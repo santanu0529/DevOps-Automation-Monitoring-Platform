@@ -6,7 +6,7 @@ COPY index.html /usr/share/nginx/html/index.html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 RUN sed -i "s|</body>|<p>Build SHA: ${BUILD_SHA}</p></body>|" /usr/share/nginx/html/index.html \
-    && chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/run \
+    && chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx \
     && touch /var/run/nginx.pid \
     && chown nginx:nginx /var/run/nginx.pid
 
