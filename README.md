@@ -1,381 +1,534 @@
-End-to-End DevOps Deployment Pipeline
+# End-to-End DevOps Automation & Monitoring Platform
 
-DevOps Intern Final Assessment — Springer Capital
+![CI](https://github.com/santanu0529/devops-intern-final/actions/workflows/ci.yml/badge.svg)
 
-"CI" (https://github.com/santanu0529/devops-intern-final/actions/workflows/ci.yml/badge.svg)
+An end-to-end DevOps project demonstrating containerization, CI/CD automation, application deployment, service discovery, health monitoring, and centralized log collection.
 
-An end-to-end DevOps project demonstrating containerization, automated CI, application deployment, service health monitoring, and centralized log collection.
+The project uses Docker, GitHub Actions, HashiCorp Nomad, Consul, Grafana, Loki, and Promtail to demonstrate a practical DevOps workflow in a local development environment.
 
-1. Project Overview
+## Project Overview
 
-This project builds, tests, and publishes a containerized NGINX web application, deploys it using HashiCorp Nomad, registers its service with Consul, and collects application logs using Grafana Loki.
+This project demonstrates how a containerized web application can be built, tested, deployed, monitored, and maintained using modern DevOps tools.
 
-The project demonstrates:
+### Key Features
 
-- Containerizing an NGINX application with Docker.
-- Validating and testing changes with GitHub Actions.
-- Publishing Docker images to GitHub Container Registry (GHCR).
-- Deploying the application with HashiCorp Nomad.
-- Registering the service and checking its health with Consul.
-- Collecting and querying logs with Promtail, Loki, and Grafana.
+- Docker-based application containerization.
+- Automated CI pipeline using GitHub Actions.
+- Shell script and Dockerfile validation.
+- Automated Docker image building and testing.
+- Docker image publishing to GitHub Container Registry (GHCR).
+- Application deployment using HashiCorp Nomad.
+- Service discovery and health checks using Consul.
+- Centralized log collection using Promtail and Loki.
+- Log visualization and exploration using Grafana.
+- Bash scripts for application health checks and system information.
 
-2. Architecture
+## Architecture
 
+```text
              Developer
                  |
                  v
-               Git
-                 |
-                 v
-              GitHub
+             GitHub
                  |
                  v
           GitHub Actions
-          /      |      \
-       Lint    Build    Test
+                 |
+       +---------+---------+
+       |         |         |
+      Lint      Build     Test
+       |         |         |
+       +---------+---------+
+                 |
+                 v
+          Docker Image
                  |
                  v
           GitHub Container
-              Registry
+             Registry
                  |
                  v
-             Nomad Job
+          HashiCorp Nomad
                  |
                  v
-           NGINX Container
-              /       \
-             v         v
-          Consul    Allocation Logs
-       Health Check       |
-                          v
-                       Promtail
-                          |
-                          v
-                         Loki
-                          |
-                          v
-                       Grafana
+            NGINX App
+                 |
+                 v
+              Consul
+        Service Discovery
+        Health Monitoring
 
-GitHub Actions validates, builds, and tests the image, and publishes it to GHCR on pushes to "main". Nomad deployment is performed separately using the job specification.
+  Application Logs
+         |
+         v
+      Promtail
+         |
+         v
+        Loki
+         |
+         v
+      Grafana
+   Log Visualization
+```
 
-3. Technology Stack
+## Technology Stack
 
-Category| Technology
-Operating Environment| Ubuntu on WSL 2
-Version Control| Git and GitHub
-Web Server| NGINX 1.27 Alpine
-Containerization| Docker
-CI| GitHub Actions
-Container Registry| GitHub Container Registry
-Orchestration| HashiCorp Nomad
-Service Discovery| HashiCorp Consul
-Log Collection| Promtail
-Log Storage| Grafana Loki
-Visualization| Grafana
-Scripting| POSIX Shell
+| Technology | Purpose |
+|---|---|
+| Docker | Application containerization |
+| NGINX | Web server |
+| GitHub Actions | CI/CD automation |
+| ShellCheck | Shell script linting |
+| Hadolint | Dockerfile linting |
+| GHCR | Container image registry |
+| HashiCorp Nomad | Application orchestration |
+| Consul | Service discovery and health checks |
+| Grafana | Monitoring and visualization |
+| Loki | Log aggregation |
+| Promtail | Log collection |
+| Bash | System and health-check automation |
+| Ubuntu WSL | Local development environment |
 
-4. Project Structure
+## Project Structure
 
+```text
 devops-intern-final/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
 ├── app/
 │   ├── Dockerfile
 │   ├── index.html
 │   └── nginx.conf
+│
 ├── scripts/
-│   ├── sysinfo.sh
-│   └── healthcheck.sh
-├── .github/
-│   └── workflows/
-│       └── ci.yml
+│   ├── healthcheck.sh
+│   └── sysinfo.sh
+│
 ├── nomad/
 │   └── nginx-app.nomad.hcl
+│
 ├── monitoring/
 │   ├── docker-compose.yaml
 │   ├── loki-config.yaml
 │   ├── promtail-config.yaml
 │   └── loki_setup.md
+│
 ├── docs/
 │   └── screenshots/
+│       ├── nomad-deployment-success.png
+│       ├── nomad-job-status.png
+│       ├── consul-health-check.png
+│       └── grafana-loki-explore.png
+│
+├── .dockerignore
 ├── .gitignore
+├── .hadolint.yaml
 └── README.md
+```
 
-5. NGINX Application and Docker
+## 1. Application Containerization
 
-The application is served by NGINX on container port "8080".
+The application is a lightweight NGINX web application packaged using Docker.
 
-The Docker image includes:
+The Dockerfile includes:
 
-- NGINX 1.27 Alpine base image.
-- Custom NGINX configuration.
-- Application HTML page.
-- Non-root execution using the NGINX user.
-- "/healthz" health endpoint.
-- Docker HEALTHCHECK.
-- Build SHA information.
+- NGINX Alpine base image.
+- Application file configuration.
+- Non-root container execution.
+- Health-check configuration.
+- Configurable build SHA.
 
-Build the Docker Image
+### Build Docker Image
 
-Run from the project root:
+```bash
+docker build -t nginx-app .
+```
 
-docker build --build-arg BUILD_SHA=local -t nginx-app:local ./app
+### Run Container
 
-Run the Container
+```bash
+docker run -d \
+  --name nginx-app \
+  -p 8080:8080 \
+  nginx-app
+```
 
-docker run -d --name nginx-app -p 8080:8080 nginx-app:local
+### Verify Application
 
-Test the Application
+Open:
 
-curl -i http://localhost:8080/
-curl -i http://localhost:8080/healthz
+http://localhost:8080
 
-Both endpoints should return HTTP "200".
+Health endpoint:
 
-To stop and remove the local test container:
+http://localhost:8080/healthz
 
-docker rm -f nginx-app
+### Test Container
 
-6. Linux Automation Scripts
+```bash
+docker ps
+docker logs nginx-app
+curl http://localhost:8080/healthz
+```
 
-Two shell scripts are included.
+Expected health response:
 
-System Information Script
+```text
+healthy
+```
 
-File: "scripts/sysinfo.sh"
+### Stop and Remove Container
+
+```bash
+docker stop nginx-app
+docker rm nginx-app
+```
+
+## 2. CI/CD Pipeline with GitHub Actions
+
+The project uses GitHub Actions to automate validation, image building, testing, and publishing.
+
+**Workflow file:**
+
+`.github/workflows/ci.yml`
+
+### Pipeline Stages
+
+1. **Lint:** Validates shell scripts using ShellCheck and Dockerfile using Hadolint.
+2. **Build:** Builds the Docker image.
+3. **Test:** Runs the container and validates application health.
+4. **Publish:** Publishes the Docker image to GitHub Container Registry on pushes to the main branch.
+
+### Container Registry
+
+**Published image:**
+
+`ghcr.io/santanu0529/devops-intern-final/nginx-app`
+
+The image is published with `latest` and commit SHA tags.
+
+Pull request workflows validate the application without publishing the image.
+
+## 3. Bash Automation Scripts
+
+### Health Check Script
+
+**Location:** `scripts/healthcheck.sh`
+
+The script checks the application's HTTP response and reports whether the health check passed or failed.
+
+Run:
+
+```bash
+chmod +x scripts/healthcheck.sh
+./scripts/healthcheck.sh
+```
+
+A custom URL can also be supplied:
+
+```bash
+./scripts/healthcheck.sh http://localhost:8080
+```
+
+### System Information Script
+
+**Location:** `scripts/sysinfo.sh`
 
 Displays:
 
 - Current user and effective UID.
 - Hostname and kernel information.
-- Current date and time.
+- Date and time.
 - Disk usage.
 - Memory usage.
 - Docker daemon status.
 
 Run:
 
+```bash
+chmod +x scripts/sysinfo.sh
 ./scripts/sysinfo.sh
+```
 
-Application Health Check Script
+## 4. Application Deployment with Nomad
 
-File: "scripts/healthcheck.sh"
+HashiCorp Nomad is used to deploy and manage the NGINX application.
 
-Checks whether the application is responding successfully.
+**Configuration:**
 
-Run:
+`nomad/nginx-app.nomad.hcl`
 
-./scripts/healthcheck.sh http://localhost:8080
+The Nomad job defines:
 
-The script returns success for HTTP "200" and failure for other responses.
-
-7. GitHub Actions CI Pipeline
-
-The workflow is located at:
-
-".github/workflows/ci.yml"
-
-The pipeline runs on pushes and pull requests targeting the "main" branch.
-
-Pipeline Stages
-
-1. Lint: Validates shell scripts using ShellCheck and Dockerfile syntax using Hadolint.
-2. Build: Builds the NGINX Docker image.
-3. Test: Runs the container and verifies application health.
-4. Publish: Publishes the image to GHCR on pushes to "main".
-
-Published image:
-
-ghcr.io/santanu0529/devops-intern-final/nginx-app
-
-The publishing workflow uses the Git commit SHA and "latest" tags, with the required GitHub Actions package permissions.
-
-8. Nomad Deployment and Consul Health Checks
-
-The Nomad job configuration is:
-
-"nomad/nginx-app.nomad.hcl"
-
-The deployment includes:
-
-- NGINX container managed by Nomad.
+- Docker task driver.
+- Container image.
+- CPU and memory resources.
 - Dynamic host port allocation.
-- Container port mapping to "8080".
-- CPU and memory resource configuration.
-- Restart and rescheduling policies.
-- Rolling update configuration.
-- Consul service registration.
-- HTTP health checks using "/healthz".
+- Restart policy.
+- Rescheduling policy.
+- Service registration with Consul.
+- HTTP health check.
 
-Start Consul
+### Start Consul
 
+```bash
 consul agent -dev -client=127.0.0.1
+```
 
-Start Nomad
+### Start Nomad
 
 In another terminal:
 
+```bash
 nomad agent -dev -bind=127.0.0.1
+```
 
-Keep both development agents running.
+### Deploy Application
 
-Deploy the Application
+From the project directory:
 
+```bash
 nomad job run nomad/nginx-app.nomad.hcl
+```
 
-Check Deployment Status
+### Check Deployment Status
 
+```bash
 nomad job status nginx-app
+```
 
-Inspect an allocation:
+Check allocations:
 
+```bash
 nomad alloc status <allocation-id>
+```
 
-Find the dynamically allocated host port in the Nomad allocation details.
+The host port is dynamically allocated by Nomad.
 
-Test the application using that port:
+### Verify Application
 
-curl -i http://127.0.0.1:<allocated-port>/
-curl -i http://127.0.0.1:<allocated-port>/healthz
+```bash
+curl http://localhost:<allocated-port>
+```
 
-Consul performs HTTP health checks against the "/healthz" endpoint.
+Health endpoint:
 
-9. Centralized Log Monitoring
+```bash
+curl http://localhost:<allocated-port>/healthz
+```
 
-The monitoring stack consists of:
+## 5. Service Discovery with Consul
 
-- Promtail: Discovers and forwards Nomad allocation logs.
-- Loki: Stores and indexes log streams.
-- Grafana: Provides an interface for querying application logs.
+Consul integrates with Nomad to register the NGINX application as a service.
 
-Start Monitoring Services
+The configuration includes:
 
+- Service name: `nginx-app`
+- Service tags.
+- Dynamically allocated service port.
+- HTTP health-check endpoint.
+- Health-check interval.
+
+### Check Registered Services
+
+```bash
+consul catalog services
+```
+
+### Check Service Health
+
+```bash
+consul health service nginx-app
+```
+
+This demonstrates service registration and health monitoring through Consul.
+
+## 6. Centralized Logging with Loki, Promtail and Grafana
+
+The monitoring stack uses:
+
+- **Promtail:** Collects application logs from Nomad allocation log files.
+- **Loki:** Stores and indexes log streams.
+- **Grafana:** Provides a user interface to explore and visualize logs.
+
+### Configuration Files
+
+```text
+monitoring/
+├── docker-compose.yaml
+├── loki-config.yaml
+├── promtail-config.yaml
+└── loki_setup.md
+```
+
+### Start Monitoring Stack
+
+```bash
 docker compose -f monitoring/docker-compose.yaml up -d
+```
 
-Check the services:
+### Check Running Services
 
+```bash
 docker compose -f monitoring/docker-compose.yaml ps
+```
 
-Access Grafana
+### Access Grafana
 
 Open:
 
 http://localhost:3000
 
-The initial local Grafana credentials are "admin" / "admin". Grafana prompts for a password change at first login. Use your changed password afterwards.
+Configure the Loki data source:
 
-Configure Loki Data Source
+```text
+URL: http://loki:3100
+```
 
-In Grafana:
+Save and test the connection.
 
-1. Navigate to Connections → Data sources.
-2. Select Add data source.
-3. Choose Loki.
-4. Enter:
+### Explore Logs
 
-http://loki:3100
+Select Loki in Grafana Explore and use the following LogQL query:
 
-5. Click Save & test.
-
-Query Application Logs
-
-Open Grafana Explore, select Loki, choose Code, and execute:
-
+```logql
 {job="nomad-nginx", container="nginx"}
+```
 
-Filter access logs:
+This query retrieves NGINX application logs collected from Nomad allocation log files.
 
-{job="nomad-nginx", container="nginx"} |= "GET"
+Additional query:
 
-Find HTTP 404 responses:
+```logql
+{job="nomad-nginx"} |= "200"
+```
 
-{job="nomad-nginx", container="nginx"} |= " 404 "
+To filter error responses:
 
-Promtail reads Nomad allocation logs from the local WSL "/tmp/NomadClient*/.../alloc/logs/" directory, mounted read-only into the Promtail container.
+```logql
+{job="nomad-nginx"} |= "404"
+```
 
-The configuration adds the following labels:
+### Stop Monitoring Stack
 
-- "job"
-- "container"
-- "nomad_alloc_id"
+```bash
+docker compose -f monitoring/docker-compose.yaml down
+```
 
-Detailed setup and troubleshooting instructions are available in "monitoring/loki_setup.md" (monitoring/loki_setup.md).
+## 7. Testing and Verification
 
-10. Testing and Verification
+The project was tested in a local development environment.
 
-The following checks were performed during implementation:
+| Component | Verification | Result |
+|---|---|---|
+| Docker | Container build and execution | Passed |
+| NGINX | Application HTTP response | HTTP 200 |
+| Health Check | `/healthz` endpoint | Passed |
+| Error Handling | Invalid page request | HTTP 404 |
+| GitHub Actions | Lint, build and test | Passed |
+| Nomad | Application deployment | Healthy |
+| Consul | Service health check | Passing |
+| Loki | Log ingestion | Verified |
+| Promtail | Application log collection | Verified |
+| Grafana | Log exploration | Verified |
 
-Test| Observed Result
-NGINX homepage| HTTP 200
-NGINX "/healthz" endpoint| HTTP 200
-Non-existent application path| HTTP 404
-Docker image build| Successful
-Nomad deployment| Healthy allocation
-Consul HTTP health check| Passing
-Grafana Loki data source| Successfully connected
-Grafana Explore query| NGINX logs displayed
-GitHub Actions workflow| All jobs green
+## 8. Screenshots and Evidence
 
-11. Screenshots and Evidence
+The repository includes screenshots demonstrating the implementation.
 
-Screenshots are stored in "docs/screenshots/".
+| Screenshot | Description |
+|---|---|
+| `nomad-deployment-success.png` | Successful Nomad deployment |
+| `nomad-job-status.png` | Nomad job and allocation status |
+| `consul-health-check.png` | Consul service health |
+| `grafana-loki-explore.png` | Application logs in Grafana Explore |
 
-Nomad Deployment
+All screenshots are available in:
 
-"Nomad Deployment" (docs/screenshots/nomad-deployment-success.png)
+`docs/screenshots/`
 
-Nomad Job Status
+## 9. Troubleshooting
 
-"Nomad Job Status" (docs/screenshots/nomad-job-status.png)
+### Docker Container Not Running
 
-Consul Health Check
+```bash
+docker ps -a
+docker logs nginx-app
+```
 
-"Consul Health Check" (docs/screenshots/consul-health-check.png)
+### Check Nomad Status
 
-Grafana Loki Explore
-
-"Grafana Loki Explore" (docs/screenshots/grafana-loki-explore.png)
-
-12. Troubleshooting
-
-Check Docker containers:
-
-docker ps
-
-Check monitoring services:
-
-docker compose -f monitoring/docker-compose.yaml ps
-
-Check Promtail logs:
-
-docker logs promtail --tail 40
-
-Check Loki logs:
-
-docker logs loki --tail 40
-
-Check Nomad deployment:
-
+```bash
+nomad status
 nomad job status nginx-app
+```
 
-Check Consul services:
+### Check Consul Status
 
+```bash
+consul members
 consul catalog services
+```
 
-In this WSL development environment, Docker Desktop's internal "/var/lib/docker/containers" directory was not accessible from Ubuntu. Promtail therefore collects logs directly from the Nomad allocation log directory under "/tmp".
+### Check Monitoring Containers
 
-13. Limitations
+```bash
+docker compose -f monitoring/docker-compose.yaml ps
+```
 
-- This implementation is intended for local development and assessment using WSL 2.
-- Nomad and Consul are running in development mode.
-- Nomad allocation log paths are local to the WSL environment and can change when the Nomad agent restarts.
-- Promtail configuration is tailored to the current local Nomad allocation log layout.
-- Grafana credentials in the Compose configuration are for local testing only.
-- Nomad deployment is performed separately; GitHub Actions does not automatically deploy the application to Nomad.
+### View Promtail Logs
 
-14. Author
+```bash
+docker logs promtail
+```
 
-Santanu Ghosh
+### View Loki Logs
 
-DevOps Intern Final Assessment — Springer Capital
+```bash
+docker logs loki
+```
 
-- GitHub: "santanu0529" (https://github.com/santanu0529)
-- Repository: "devops-intern-final" (https://github.com/santanu0529/devops-intern-final)
+## 10. Limitations and Future Improvements
+
+### Current Limitations
+
+- The application and orchestration environment were demonstrated locally using WSL and Docker.
+- Nomad and Consul were run in development mode.
+- Monitoring configuration is designed for the local Nomad environment.
+- Grafana uses local development credentials that should be changed in a production environment.
+- Nomad deployment is performed separately from the GitHub Actions pipeline.
+- The monitoring stack uses local storage volumes.
+
+### Future Improvements
+
+- Integrate automated deployment with the CI/CD pipeline.
+- Introduce production-ready Nomad and Consul configurations.
+- Add authentication and access control for monitoring services.
+- Implement persistent and scalable log storage.
+- Deploy the infrastructure to a cloud environment.
+- Introduce infrastructure as code using Terraform.
+
+## 11. Release
+
+**Current project version:** `v1.0.0`
+
+**GitHub Release:**
+
+https://github.com/santanu0529/devops-intern-final/releases/tag/v1.0.0
+
+## Author
+
+**Santanu Ghosh**
+
+B.Tech Student | AI & Machine Learning
+
+GitHub: https://github.com/santanu0529
+
+LinkedIn: https://www.linkedin.com/in/santanughosh05/
+
+---
+
+*Developed as part of the Springer Capital DevOps Intern Final Assessment.*
